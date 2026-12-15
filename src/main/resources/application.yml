@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: ehs-factory-manager
+  threads:
+    virtual:
+      enabled: true # Habilita Virtual Threads do Java 21
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ehs_db
+    username: ehs_admin
+    password: ehs_secret
+  jpa:
+    hibernate:
+      ddl-auto: validate # O Flyway controla o schema, o Hibernate apenas valida
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080

@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: 'postgres:16-alpine'
+    container_name: ehs-postgres
+    environment:
+      - 'POSTGRES_DB=ehs_db'
+      - 'POSTGRES_PASSWORD=ehs_secret'
+      - 'POSTGRES_USER=ehs_admin'
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
