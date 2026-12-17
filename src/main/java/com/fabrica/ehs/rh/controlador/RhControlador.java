@@ -1,6 +1,7 @@
 package com.fabrica.ehs.rh.controlador;
 
 import com.fabrica.ehs.rh.dominio.SetorFabril;
+import com.fabrica.ehs.rh.dto.AtualizarColaboradorRequest;
 import com.fabrica.ehs.rh.dto.CadastrarColaboradorRequest;
 import com.fabrica.ehs.rh.dto.ColaboradorResponse;
 import com.fabrica.ehs.rh.repositorio.SetorFabrilRepositorio;
@@ -42,5 +43,12 @@ public class RhControlador {
     @GetMapping("/colaboradores/{id}")
     public ColaboradorResponse buscarColaborador(@PathVariable UUID id) {
         return colaboradorServico.buscarPorId(id);
+    }
+
+    @PutMapping("/colaboradores/{id}")
+    public ColaboradorResponse atualizarColaborador(
+            @PathVariable UUID id,
+            @RequestBody @Valid AtualizarColaboradorRequest request) {
+        return colaboradorServico.atualizar(id, request);
     }
 }

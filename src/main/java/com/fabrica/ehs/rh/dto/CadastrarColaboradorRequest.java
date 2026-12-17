@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public record CadastrarColaboradorRequest(
-        @NotBlank(message = "Matrícula é obrigatória") @Size(max = 20) String matricula,
+        @Size(max = 20) String matricula,
         @NotBlank(message = "Nome completo é obrigatório") @Size(max = 150) String nomeCompleto,
         @NotBlank @Pattern(regexp = "\\d{11}", message = "CPF deve conter exatamente 11 dígitos numéricos") String cpf,
         @NotNull(message = "Data de admissão é obrigatória") @PastOrPresent LocalDate dataAdmissao,
