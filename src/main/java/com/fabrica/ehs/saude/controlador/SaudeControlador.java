@@ -1,5 +1,6 @@
 package com.fabrica.ehs.saude.controlador;
 
+import com.fabrica.ehs.saude.dominio.EspecialidadeMedica;
 import com.fabrica.ehs.saude.dominio.ProfissionalSaude;
 import com.fabrica.ehs.saude.dto.*;
 import com.fabrica.ehs.saude.servico.SaudeOcupacionalServico;
@@ -56,5 +57,34 @@ public class SaudeControlador {
     @GetMapping("/afastamentos")
     public List<AfastamentoResponse> listarAfastamentos(@RequestParam(defaultValue = "false") boolean visaoMedica) {
         return saudeServico.listarAfastamentos(visaoMedica);
+    }
+
+    @PostMapping("/candidatos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProntuarioCompletoResponse cadastrarCandidatoAso(@RequestBody @Valid CadastrarCandidatoAsoRequest request) {
+        return saudeServico.cadastrarCandidatoAso(request);
+    }
+
+    @GetMapping("/prontuarios/{colaboradorId}")
+    public ProntuarioCompletoResponse buscarProntuario(
+            @PathVariable UUID colaboradorId,
+            @RequestParam(required = false) EspecialidadeMedica especialidade,
+            @RequestParam(defaultValue = "false") boolean exibirSigilo) {
+        return saudeServico.buscarProntuario(colaboradorId, especialidade, exibirSigilo);
+    }
+
+    @PutMapping("/prontuarios/{colaboradorId}")
+    public ProntuarioCompletoResponse atualizarCabecalhoProntuario(
+            @PathVariable UUID colaboradorId,
+            @RequestBody @Valid AtualizarCabecalhoProntuarioRequest request) {
+        return saudeServico.atualizarCabecalhoProntuario(colaboradorId, request);
+    }
+
+    @PostMapping("/prontuarios/{colaboradorId}/entradas")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EntradaProntuarioResponse registrarEntradaProntuario(
+            @PathVariable UUID colaboradorId,
+            @RequestBody @Valid RegistrarEntradaProntuarioRequest request) {
+        return saudeServico.registrarEntradaProntuario(colaboradorId, request);
     }
 }

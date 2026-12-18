@@ -17,7 +17,7 @@ public class Colaborador extends EntidadeAuditavel {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "registration_number", nullable = false, unique = true, length = 20)
+    @Column(name = "registration_number", unique = true, length = 20)
     private String matricula;
 
     @Column(name = "full_name", nullable = false, length = 150)
