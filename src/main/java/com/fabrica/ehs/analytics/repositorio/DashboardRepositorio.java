@@ -110,4 +110,108 @@ public class DashboardRepositorio {
                 .setParameter("fim", fim)
                 .getResultList();
     }
+
+    public Object[] buscarResumoOperacional(LocalDateTime inicio, LocalDateTime fim) {
+        String sql = """
+        SELECT
+            (SELECT MAX(occurrence_datetime) FROM incidents WHERE severity IN ('WITH_LEAVE', 'FATAL')),
+            (SELECT COUNT(*) FROM medical_appointments WHERE DATE(scheduled_at) = CURRENT_DATE AND status <> 'CANCELED'),
+            (SELECT COALESCE(SUM(ergonomic_score_before - ergonomic_score_after), 0)
+             FROM safety_kaizens
+             WHERE status = 'IMPLEMENTED'
+               AND ergonomic_score_before IS NOT NULL
+               AND ergonomic_score_after IS NOT NULL)
+    """;
+        return (Object[]) em.createNativeQuery(sql).getSingleResult();
+    }
+
+    public Object[] buscarTotaisPeriodoAnterior(
+            LocalDateTime inicioAnterior,
+            LocalDateTime fimAnterior,
+            LocalDate dataInicioAnterior,
+            LocalDate dataFimAnterior
+    ) {
+        String sql = """
+        SELECT
+            (SELECT COUNT(*) FROM incidents
+             WHERE incident_type <> 'NEAR_MISS'
+               AND occurrence_datetime BETWEEN :inicioAnt AND :fimAnt),
+            (SELECT COALESCE(SUM(total_days), 0) FROM sick_leaves
+             WHERE start_date BETWEEN :dataInicioAnt AND :dataFimAnt)
+    """;
+        return (Object[]) em.createNativeQuery(sql)
+                .setParameter("inicioAnt", inicioAnterior)
+                .setParameter("fimAnt", fimAnterior)
+                .setParameter("dataInicioAnt", dataInicioAnterior)
+                .setParameter("dataFimAnt", dataFimAnterior)
+                .getSingleResult();
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Object[]> buscarTendenciaMensal(LocalDate dataInicio, LocalDate dataFim) {
+        String sql = """
+        WITH meses AS (
+            SELECT TO_CHAR(d, 'YYYY-MM') AS mes
+            FROM generate_series(
+                DATE_TRUNC('month', CAST(:dataInicio AS DATE)),
+                DATE_TRUNC('month', CAST(:dataFim AS DATE)),
+                INTERVAL '1 month'
+            ) AS d
+        )
+        SELECT
+            m.mes,
+            COUNT(DISTINCT CASE WHEN i.incident_type <> 'NEAR_MISS' THEN i.id END) AS acidentes,
+            COUNT(DISTINCT CASE WHEN i.incident_type = 'NEAR_MISS' THEN i.id END) AS quase_acidentes,
+            COALESCE((
+                SELECT SUM(sl.total_days)
+                FROM sick_leaves sl
+                WHERE TO_CHAR(sl.start_date, 'YYYY-MM') = m.mes
+            ), 0) AS dias_perdidos
+        FROM meses m
+        LEFT JOIN incidents i ON TO_CHAR(i.occurrence_datetime, 'YYYY-MM') = m.mes
+        GROUP BY m.mes
+        ORDER BY m.mes ASC
+    """;
+        return em.createNativeQuery(sql)
+                .setParameter("dataInicio", dataInicio)
+                .setParameter("dataFim", dataFim)
+                .getResultList();
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Object[]> buscarAcidentesPorDiaSemana(LocalDateTime inicio, LocalDateTime fim) {
+        String sql = """
+        SELECT
+            CAST(EXTRACT(DOW FROM occurrence_datetime) AS INT) AS dia_num,
+            COUNT(*) AS total
+        FROM incidents
+        WHERE incident_type <> 'NEAR_MISS'
+          AND occurrence_datetime BETWEEN :inicio AND :fim
+        GROUP BY dia_num
+        ORDER BY dia_num ASC
+    """;
+        return em.createNativeQuery(sql)
+                .setParameter("inicio", inicio)
+                .setParameter("fim", fim)
+                .getResultList();
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Object[]> buscarAcidentesPorTurno(LocalDateTime inicio, LocalDateTime fim) {
+        String sql = """
+        SELECT
+            e.shift AS turno,
+            COUNT(i.id) AS total
+        FROM incidents i
+        JOIN employees e ON e.id = i.employee_id
+        WHERE i.incident_type <> 'NEAR_MISS'
+          AND i.occurrence_datetime BETWEEN :inicio AND :fim
+        GROUP BY e.shift
+        ORDER BY total DESC
+    """;
+        return em.createNativeQuery(sql)
+                .setParameter("inicio", inicio)
+                .setParameter("fim", fim)
+                .getResultList();
+    }
 }
