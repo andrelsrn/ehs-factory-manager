@@ -5,9 +5,9 @@ spring:
     virtual:
       enabled: true # Habilita Virtual Threads do Java 21
   datasource:
-    url: jdbc:postgresql://localhost:5433/ehs_db
-    username: ehs_admin
-    password: ehs_secret
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/ehs_db}
+    username: ${SPRING_DATASOURCE_USERNAME:ehs_admin}
+    password: ${SPRING_DATASOURCE_PASSWORD:ehs_secret}
   jpa:
     hibernate:
       ddl-auto: validate # O Flyway controla o schema, o Hibernate apenas valida
@@ -21,4 +21,8 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:${PORT:8080}}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
