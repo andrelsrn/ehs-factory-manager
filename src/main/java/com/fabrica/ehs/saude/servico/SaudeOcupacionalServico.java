@@ -1,5 +1,7 @@
 package com.fabrica.ehs.saude.servico;
 
+import com.fabrica.ehs.auth.dominio.PapelUsuario;
+import com.fabrica.ehs.auth.dto.UsuarioAutenticado;
 import com.fabrica.ehs.comum.excecao.RegraNegocioException;
 import com.fabrica.ehs.rh.dominio.Colaborador;
 import com.fabrica.ehs.rh.dominio.SetorFabril;
@@ -13,6 +15,7 @@ import com.fabrica.ehs.seguranca.acidente.dominio.Acidente;
 import com.fabrica.ehs.seguranca.acidente.repositorio.AcidenteRepositorio;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -153,7 +156,10 @@ public class SaudeOcupacionalServico {
     }
 
     @Transactional(readOnly = true)
-    public List<AfastamentoResponse> listarAfastamentos(boolean visaoMedica) {
+    public List<AfastamentoResponse> listarAfastamentos() {
+        UsuarioAutenticado user = getUsuarioLogado();
+        boolean visaoMedica = (user.papel() == PapelUsuario.SAUDE);
+
         return afastamentoRepositorio.listarTodosDetalhado().stream()
                 .map(a -> AfastamentoResponse.de(a, visaoMedica))
                 .toList();
@@ -197,11 +203,13 @@ public class SaudeOcupacionalServico {
     @Transactional
     public ProntuarioCompletoResponse buscarProntuario(
             UUID colaboradorId,
-            EspecialidadeMedica especialidade,
-            boolean exibirSigilo
+            EspecialidadeMedica especialidade
     ) {
         Colaborador colaborador = colaboradorRepositorio.findById(colaboradorId)
                 .orElseThrow(() -> new EntityNotFoundException("Colaborador/candidato não encontrado."));
+
+        UsuarioAutenticado user = getUsuarioLogado();
+        boolean exibirSigilo = (user.papel() == PapelUsuario.SAUDE);
 
         ProntuarioMedico prontuario = obterOuCriarProntuario(colaborador);
         return montarProntuarioResponse(colaborador, prontuario, especialidade, exibirSigilo);
@@ -295,5 +303,11 @@ public class SaudeOcupacionalServico {
                 p.getContatoEmergencia(),
                 entradas
         );
+    }
+
+    private UsuarioAutenticado getUsuarioLogado() {
+        return (UsuarioAutenticado) SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getPrincipal();
     }
 }

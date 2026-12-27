@@ -1,5 +1,7 @@
 package com.fabrica.ehs.seguranca.acidente.servico;
 
+import com.fabrica.ehs.auth.dominio.PapelUsuario;
+import com.fabrica.ehs.auth.dto.UsuarioAutenticado;
 import com.fabrica.ehs.comum.excecao.RegraNegocioException;
 import com.fabrica.ehs.rh.dominio.Colaborador;
 import com.fabrica.ehs.rh.dominio.SetorFabril;
@@ -13,6 +15,7 @@ import com.fabrica.ehs.seguranca.acidente.repositorio.AcidenteRepositorio;
 import com.fabrica.ehs.seguranca.acidente.repositorio.ParteCorpoRepositorio;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,9 +52,7 @@ public class AcidenteServico {
                     .orElseThrow(() -> new EntityNotFoundException("Parte do corpo não encontrada."));
         }
 
-        // Calcula automaticamente quantos dias de casa o colaborador tinha no momento do acidente
         int diasDeCasa = colaborador.calcularDiasDeCasaEm(request.dataHoraOcorrencia().toLocalDate());
-
         String protocolo = "ACD-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
 
         Acidente acidente = Acidente.builder()
@@ -75,6 +76,14 @@ public class AcidenteServico {
         Acidente acidente = acidenteRepositorio.findById(acidenteId)
                 .orElseThrow(() -> new EntityNotFoundException("Acidente não encontrado."));
 
+        // PASSO 5: impede que um supervisor investigue acidente de outro setor
+        UsuarioAutenticado user = getUsuarioLogado();
+        if (user.papel() == PapelUsuario.SUPERVISOR
+                && !acidente.getSetorOcorrencia().getId().equals(user.setorId())) {
+            throw new RegraNegocioException("ACESSO_NEGADO_SETOR",
+                    "Você só pode registrar investigação de acidentes do seu próprio setor.");
+        }
+
         AnaliseHolistica analise = new AnaliseHolistica(
                 request.categoriaCausaRaiz(),
                 request.cincoPorques(),
@@ -94,7 +103,12 @@ public class AcidenteServico {
 
     @Transactional(readOnly = true)
     public List<AcidenteResponse> listarTodos() {
+        UsuarioAutenticado user = getUsuarioLogado();
+
         return acidenteRepositorio.listarTodosDetalhado().stream()
+                // PASSO 5: se for SUPERVISOR, filtra apenas o setor dele
+                .filter(a -> user.papel() != PapelUsuario.SUPERVISOR
+                        || a.getSetorOcorrencia().getId().equals(user.setorId()))
                 .map(AcidenteResponse::de)
                 .toList();
     }
@@ -102,5 +116,11 @@ public class AcidenteServico {
     @Transactional(readOnly = true)
     public List<ParteCorpo> listarPartesCorpo() {
         return parteCorpoRepositorio.findAllByOrderByGrupoAnatomicoAscNomeAsc();
+    }
+
+    private UsuarioAutenticado getUsuarioLogado() {
+        return (UsuarioAutenticado) SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getPrincipal();
     }
 }

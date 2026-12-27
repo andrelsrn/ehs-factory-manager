@@ -55,8 +55,8 @@ public class SaudeControlador {
     }
 
     @GetMapping("/afastamentos")
-    public List<AfastamentoResponse> listarAfastamentos(@RequestParam(defaultValue = "false") boolean visaoMedica) {
-        return saudeServico.listarAfastamentos(visaoMedica);
+    public List<AfastamentoResponse> listarAfastamentos() {
+        return saudeServico.listarAfastamentos();
     }
 
     @PostMapping("/candidatos")
@@ -68,9 +68,8 @@ public class SaudeControlador {
     @GetMapping("/prontuarios/{colaboradorId}")
     public ProntuarioCompletoResponse buscarProntuario(
             @PathVariable UUID colaboradorId,
-            @RequestParam(required = false) EspecialidadeMedica especialidade,
-            @RequestParam(defaultValue = "false") boolean exibirSigilo) {
-        return saudeServico.buscarProntuario(colaboradorId, especialidade, exibirSigilo);
+            @RequestParam(required = false) EspecialidadeMedica especialidade) {
+        return saudeServico.buscarProntuario(colaboradorId, especialidade);
     }
 
     @PutMapping("/prontuarios/{colaboradorId}")

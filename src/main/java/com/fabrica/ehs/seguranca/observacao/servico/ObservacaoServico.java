@@ -1,5 +1,8 @@
 package com.fabrica.ehs.seguranca.observacao.servico;
 
+import com.fabrica.ehs.auth.dominio.PapelUsuario;
+import com.fabrica.ehs.auth.dto.UsuarioAutenticado;
+import com.fabrica.ehs.comum.excecao.RegraNegocioException;
 import com.fabrica.ehs.rh.dominio.SetorFabril;
 import com.fabrica.ehs.rh.repositorio.SetorFabrilRepositorio;
 import com.fabrica.ehs.seguranca.observacao.dominio.ObservacaoSeguranca;
@@ -8,6 +11,7 @@ import com.fabrica.ehs.seguranca.observacao.dto.*;
 import com.fabrica.ehs.seguranca.observacao.repositorio.ObservacaoRepositorio;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,7 +55,11 @@ public class ObservacaoServico {
 
     @Transactional(readOnly = true)
     public List<ObservacaoResponse> listarTodas() {
+        UsuarioAutenticado user = getUsuarioLogado();
+
         return observacaoRepositorio.listarTodasDetalhado().stream()
+                .filter(o -> user.papel() != PapelUsuario.SUPERVISOR
+                        || o.getSetorOcorrencia().getId().equals(user.setorId()))
                 .map(ObservacaoResponse::de)
                 .toList();
     }
@@ -60,6 +68,13 @@ public class ObservacaoServico {
     public ObservacaoResponse tratar(UUID id, TratarObservacaoRequest request) {
         ObservacaoSeguranca obs = observacaoRepositorio.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Observação não encontrada."));
+
+        UsuarioAutenticado user = getUsuarioLogado();
+        if (user.papel() == PapelUsuario.SUPERVISOR
+                && !obs.getSetorOcorrencia().getId().equals(user.setorId())) {
+            throw new RegraNegocioException("ACESSO_NEGADO_SETOR",
+                    "Você só pode tratar observações do seu próprio setor.");
+        }
 
         obs.setStatus(request.status());
         if (request.acaoTomada() != null) {
@@ -98,5 +113,11 @@ public class ObservacaoServico {
                 comportamentos,
                 condicoes + comportamentos
         );
+    }
+
+    private UsuarioAutenticado getUsuarioLogado() {
+        return (UsuarioAutenticado) SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getPrincipal();
     }
 }
