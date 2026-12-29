@@ -55,7 +55,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/acidentes/*/analise-holistica").hasAnyRole("SEGURANCA", "SUPERVISOR")
 
                         // Leitura de colaboradores liberada para SAUDE (agendamento de consultas, ASOs e afastamentos)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/colaboradores/**").hasAnyRole("SEGURANCA", "SAUDE")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/colaboradores/**").hasAnyRole("SEGURANCA", "SAUDE", "SUPERVISOR")
+
+                        // Treinamentos (Catálogo de NRs e Carteirinha Digital): SEGURANCA e SUPERVISOR
+                        .requestMatchers(HttpMethod.GET, "/api/v1/treinamentos/**").hasAnyRole("SEGURANCA", "SUPERVISOR")
 
                         // Demais módulos (Dashboard, Colaboradores, EPIs, Kaizens, Pirâmide)
                         .requestMatchers("/api/v1/dashboard/**").hasAnyRole("SEGURANCA", "SAUDE", "SUPERVISOR")
