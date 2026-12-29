@@ -92,6 +92,12 @@ public class SaudeOcupacionalServico {
         consulta.setResultadoAso(request.resultadoAso());
         consulta.setStatus(StatusConsulta.COMPLETED);
 
+        // Preenche a data de vencimento do ASO (padrão: 1 ano) se aprovado e não for consulta de especialidade
+        if (consulta.getTipoConsulta() != TipoConsulta.SPECIALTY_CONSULT
+                && request.resultadoAso() != ResultadoAso.UNFIT) {
+            consulta.setDataVencimento(LocalDate.now().plusYears(1));
+        }
+
         if (request.anotacoesClinicas() != null && !request.anotacoesClinicas().isBlank()) {
             byte[] protegido = Base64.getEncoder().encode(request.anotacoesClinicas().getBytes(StandardCharsets.UTF_8));
             consulta.setProntuarioCriptografado(protegido);

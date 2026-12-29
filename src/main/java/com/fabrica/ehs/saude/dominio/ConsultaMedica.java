@@ -5,6 +5,7 @@ import com.fabrica.ehs.rh.dominio.Colaborador;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -31,6 +32,9 @@ public class ConsultaMedica extends EntidadeAuditavel {
 
     @Column(name = "scheduled_at", nullable = false)
     private LocalDateTime agendadaPara;
+
+    @Column(name = "expiration_date")
+    private LocalDate dataVencimento;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "aso_result", length = 20)
