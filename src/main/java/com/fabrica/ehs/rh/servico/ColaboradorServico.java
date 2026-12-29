@@ -1,5 +1,7 @@
 package com.fabrica.ehs.rh.servico;
 
+import com.fabrica.ehs.auth.dominio.PapelUsuario;
+import com.fabrica.ehs.auth.dto.UsuarioAutenticado;
 import com.fabrica.ehs.comum.excecao.RegraNegocioException;
 import com.fabrica.ehs.rh.dominio.Colaborador;
 import com.fabrica.ehs.rh.dominio.SetorFabril;
@@ -14,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -25,9 +28,22 @@ public class ColaboradorServico {
     private final ColaboradorRepositorio colaboradorRepositorio;
     private final SetorFabrilRepositorio setorRepositorio;
 
+    private UsuarioAutenticado getUsuarioLogado() {
+        return (UsuarioAutenticado) SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getPrincipal();
+    }
 
     @Transactional(readOnly = true)
     public Page<ColaboradorResponse> listarTodos(Pageable pageable) {
+        UsuarioAutenticado user = getUsuarioLogado();
+        if (user.papel() == PapelUsuario.SUPERVISOR) {
+            if (user.setorId() == null) {
+                return Page.empty(pageable);
+            }
+            return colaboradorRepositorio.findBySetorId(user.setorId(), pageable)
+                    .map(ColaboradorResponse::de);
+        }
         return colaboradorRepositorio.findAll(pageable).map(ColaboradorResponse::de);
     }
 
