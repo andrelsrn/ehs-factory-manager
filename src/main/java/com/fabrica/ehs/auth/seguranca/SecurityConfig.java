@@ -1,5 +1,6 @@
 package com.fabrica.ehs.auth.seguranca;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,6 +38,10 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Não autenticado"))
+                )
                 .authorizeHttpRequests(auth -> auth
                         // Rotas públicas (Login + QR Code /reportar + Docs)
                         .requestMatchers("/api/v1/auth/login").permitAll()
@@ -60,7 +65,8 @@ public class SecurityConfig {
                         // Treinamentos (Catálogo de NRs e Carteirinha Digital): SEGURANCA e SUPERVISOR
                         .requestMatchers(HttpMethod.GET, "/api/v1/treinamentos/**").hasAnyRole("SEGURANCA", "SUPERVISOR")
 
-                        // Demais módulos (Dashboard, Colaboradores, EPIs, Kaizens, Pirâmide)
+                        // Demais módulos (Dashboard, Kaizens, EPIs, Pirâmide)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/kaizens/**").hasAnyRole("SEGURANCA", "SAUDE", "SUPERVISOR")
                         .requestMatchers("/api/v1/dashboard/**").hasAnyRole("SEGURANCA", "SAUDE", "SUPERVISOR")
                         .anyRequest().hasRole("SEGURANCA")
                 )
