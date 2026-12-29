@@ -47,7 +47,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/observacoes").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/setores").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/actuator/health").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/actuator/health", "/error").permitAll()
 
                         // Saúde Ocupacional e Prontuário: exclusivo SAUDE (exceto GET /afastamentos, que mascara CID para SEGURANCA)
                         .requestMatchers(HttpMethod.GET, "/api/v1/saude/afastamentos").hasAnyRole("SAUDE", "SEGURANCA")
