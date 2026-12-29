@@ -3,6 +3,8 @@ package com.fabrica.ehs.analytics.servico;
 import com.fabrica.ehs.analytics.dto.*;
 import com.fabrica.ehs.analytics.repositorio.DashboardRepositorio;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,13 +47,18 @@ public class DashboardServico {
 
         long totalAcidentes = kpis.totalAcidentesTipicosETrajeto();
 
+        // Verifica se o usuário autenticado é do papel SAUDE (LGPD)
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean ehSaude = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SAUDE"));
+
         // Resumo operacional (dias sem acidentes, atendimentos hoje, razão QA/ACD, redução REBA)
         Object[] resumoRaw = dashboardRepositorio.buscarResumoOperacional(inicioDateTime, fimDateTime);
         LocalDateTime ultimoAcidenteComAfast = toLocalDateTime(resumoRaw[0]);
         Long diasSemAcidente = ultimoAcidenteComAfast != null
                 ? Math.max(0L, ChronoUnit.DAYS.between(ultimoAcidenteComAfast.toLocalDate(), LocalDate.now()))
                 : null;
-        long atendimentosHoje = ((Number) resumoRaw[1]).longValue();
+        Long atendimentosHoje = ehSaude ? ((Number) resumoRaw[1]).longValue() : null;
         long reducaoErgonomica = ((Number) resumoRaw[2]).longValue();
         double razaoQaAcd = totalAcidentes > 0
                 ? Math.round((kpis.totalQuaseAcidentes() * 100.0) / totalAcidentes) / 100.0

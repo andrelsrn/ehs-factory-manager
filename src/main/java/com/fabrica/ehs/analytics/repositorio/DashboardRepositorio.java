@@ -17,8 +17,20 @@ public class DashboardRepositorio {
     public Object[] buscarKpisGerais(LocalDateTime inicio, LocalDateTime fim, LocalDate dataInicio, LocalDate dataFim) {
         String sql = """
             SELECT
-                (SELECT COUNT(*) FROM employees WHERE status = 'ACTIVE'),
-                (SELECT COUNT(*) FROM employees WHERE status = 'ON_LEAVE'),
+                (SELECT COUNT(*) FROM employees e
+                  WHERE e.status NOT IN ('PRE_ADMISSION', 'UNFIT_ADMISSION', 'DESLIGADO')
+                    AND NOT EXISTS (
+                        SELECT 1 FROM sick_leaves sl
+                        WHERE sl.employee_id = e.id
+                          AND CURRENT_DATE BETWEEN sl.start_date AND sl.end_date
+                    )),
+                (SELECT COUNT(*) FROM employees e
+                  WHERE e.status NOT IN ('PRE_ADMISSION', 'UNFIT_ADMISSION', 'DESLIGADO')
+                    AND EXISTS (
+                        SELECT 1 FROM sick_leaves sl
+                        WHERE sl.employee_id = e.id
+                          AND CURRENT_DATE BETWEEN sl.start_date AND sl.end_date
+                    )),
                 (SELECT COUNT(*) FROM incidents WHERE incident_type <> 'NEAR_MISS' AND occurrence_datetime BETWEEN :inicio AND :fim),
                 (SELECT COUNT(*) FROM incidents WHERE incident_type = 'NEAR_MISS' AND occurrence_datetime BETWEEN :inicio AND :fim),
                 (SELECT COUNT(*) FROM incidents WHERE severity IN ('WITH_LEAVE', 'FATAL') AND occurrence_datetime BETWEEN :inicio AND :fim),
@@ -119,6 +131,7 @@ public class DashboardRepositorio {
             (SELECT COALESCE(SUM(ergonomic_score_before - ergonomic_score_after), 0)
              FROM safety_kaizens
              WHERE status = 'IMPLEMENTED'
+               AND category = 'ERGONOMICS'
                AND ergonomic_score_before IS NOT NULL
                AND ergonomic_score_after IS NOT NULL)
     """;
